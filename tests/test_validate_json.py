@@ -19,6 +19,8 @@ MANIFEST_SHA = "ab" + "0" * 62
 SCHEMA_FIXTURES = {
     "manifest_entry.v1.json": "manifest_entry.json",
     "story.v1.json": "story.json",
+    "sources.v1.json": "sources.json",
+    "script.v1.json": "script.json",
     "job.v1.json": "job.json",
     "result.v1.json": "result.json",
 }
@@ -50,11 +52,30 @@ def test_classify_paths():
     )
     assert validate_json.classify("stories/2026-12-momo-ad/story.json") == "story.v1.json"
     assert (
+        validate_json.classify("stories/2026-12-momo-ad/sources.json")
+        == "sources.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/scripts/script.v1.json")
+        == "script.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/scripts/script.v12.json")
+        == "script.v1.json"
+    )
+    assert (
         validate_json.classify("jobs/open/2026-12-26T0815_job_7f3a.json")
         == "job.v1.json"
     )
     assert validate_json.classify("results/2026-12-26T0815_job_7f3a.json") == "result.v1.json"
-    assert validate_json.classify("stories/2026-12-momo-ad/sources.json") is None
+    assert validate_json.classify("stories/2026-12-momo-ad/notes.json") is None
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/scripts/script.v0.json")
+        is None
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/scripts/draft.json") is None
+    )
     assert validate_json.classify("jobs/unknown/x.json") is None
     assert validate_json.classify(f"manifest/zz/{MANIFEST_SHA}.json") is None
     assert validate_json.classify(f"manifest/ab/{MANIFEST_SHA[:-1]}.json") is None
@@ -77,6 +98,19 @@ INVALID_CASES = [
     ("story.json", "story.v1.json", lambda d: d.update(platforms=["tiktok", "tiktok"])),
     ("story.json", "story.v1.json", lambda d: d.update(priority=-1)),
     ("story.json", "story.v1.json", lambda d: d.update(gates=[])),
+    ("sources.json", "sources.v1.json", lambda d: d[0].update(type="blog")),
+    ("sources.json", "sources.v1.json", lambda d: d[0].update(verified="yes")),
+    ("sources.json", "sources.v1.json", lambda d: d[0].pop("url")),
+    ("sources.json", "sources.v1.json", lambda d: d[0].update(published_at="")),
+    ("sources.json", "sources.v1.json", lambda d: d[0].update(extra=1)),
+    ("script.json", "script.v1.json", lambda d: d.update(platform="")),
+    ("script.json", "script.v1.json", lambda d: d.update(text="")),
+    ("script.json", "script.v1.json", lambda d: d.update(word_count=-1)),
+    ("script.json", "script.v1.json", lambda d: d.update(est_duration="slow")),
+    ("script.json", "script.v1.json", lambda d: d.update(based_on="")),
+    ("script.json", "script.v1.json", lambda d: d["beats"][0].pop("text")),
+    ("script.json", "script.v1.json", lambda d: d["beats"][0].update(extra="x")),
+    ("script.json", "script.v1.json", lambda d: d.update(extra="x")),
     ("job.json", "job.v1.json", lambda d: d.update(schema="job.v2")),
     ("job.json", "job.v1.json", lambda d: d.update(type="script.unknown")),
     ("job.json", "job.v1.json", lambda d: d.update(claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"})),
@@ -124,12 +158,16 @@ def test_claimed_job_with_claim_is_valid():
 def write_valid_repo(repo: Path) -> None:
     manifest = load_fixture("manifest_entry.json")
     story = load_fixture("story.json")
+    sources = load_fixture("sources.json")
+    script = load_fixture("script.json")
     job = load_fixture("job.json")
     result = load_fixture("result.json")
 
     targets = {
         f"manifest/{manifest['sha256'][:2]}/{manifest['sha256']}.json": manifest,
         f"stories/{story['slug']}/story.json": story,
+        f"stories/{story['slug']}/sources.json": sources,
+        f"stories/{story['slug']}/scripts/script.v1.json": script,
         f"jobs/open/{job['id']}.json": job,
         f"results/{result['job_id']}.json": result,
     }
@@ -156,7 +194,7 @@ def test_invalid_data_in_repo_fails(tmp_path: Path):
 
 def test_unmapped_json_in_repo_fails(tmp_path: Path):
     write_valid_repo(tmp_path)
-    (tmp_path / "stories" / "2026-12-momo-ad" / "sources.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "stories" / "2026-12-momo-ad" / "notes.json").write_text("{}", encoding="utf-8")
     errors = validate_json.validate_repo(tmp_path, SCHEMAS)
     assert any("unmapped JSON file" in e for e in errors)
 

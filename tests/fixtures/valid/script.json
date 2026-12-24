@@ -1,0 +1,16 @@
+{
+  "platform": "tiktok",
+  "language": "ne",
+  "hook": "Momo ko asli kahani",
+  "beats": [
+    {"name": "Hook", "text": "Tapai ko momo ma ke chha?"},
+    {"name": "Context", "text": "Kathmandu ko momo market"},
+    {"name": "Twist", "text": "Sabai momo ustai hudaina"},
+    {"name": "Nepal", "text": "Nepali kitchen bata"},
+    {"name": "Close", "text": "Comment ma bhana"}
+  ],
+  "text": "Tapai ko momo ma ke chha? Kathmandu ko momo market. Sabai momo ustai hudaina. Nepali kitchen bata. Comment ma bhana.",
+  "word_count": 22,
+  "est_duration": 8.8,
+  "based_on": null
+}

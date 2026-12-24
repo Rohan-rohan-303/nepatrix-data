@@ -1,0 +1,10 @@
+[
+  {
+    "url": "https://example.com/momo-report",
+    "publisher": "Example News",
+    "published_at": "2026-12-20",
+    "type": "primary",
+    "verified": true,
+    "notes": "Interview with the shop owner."
+  }
+]

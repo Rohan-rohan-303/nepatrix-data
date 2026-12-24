@@ -4,6 +4,8 @@
 Path mapping:
   manifest/<first2>/<sha256>.json            -> schemas/manifest_entry.v1.json
   stories/<slug>/story.json                  -> schemas/story.v1.json
+  stories/<slug>/sources.json                -> schemas/sources.v1.json
+  stories/<slug>/scripts/script.vN.json      -> schemas/script.v1.json
   jobs/{open,claimed,done,failed}/<id>.json  -> schemas/job.v1.json
   results/<job_id>.json                      -> schemas/result.v1.json
 
@@ -30,6 +32,10 @@ MANIFEST_PATH = re.compile(
     r"^manifest/(?P<prefix>[0-9a-f]{2})/(?P<sha256>[0-9a-f]{64})\.json$"
 )
 STORY_PATH = re.compile(r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/story\.json$")
+SOURCES_PATH = re.compile(r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/sources\.json$")
+SCRIPT_PATH = re.compile(
+    r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/scripts/script\.v[1-9][0-9]*\.json$"
+)
 JOB_PATH = re.compile(r"^jobs/(?:open|claimed|done|failed)/[^/]+\.json$")
 RESULT_PATH = re.compile(r"^results/[^/]+\.json$")
 
@@ -42,6 +48,10 @@ def classify(rel_path: str) -> str | None:
         return "manifest_entry.v1.json"
     if STORY_PATH.match(rel_path):
         return "story.v1.json"
+    if SOURCES_PATH.match(rel_path):
+        return "sources.v1.json"
+    if SCRIPT_PATH.match(rel_path):
+        return "script.v1.json"
     if JOB_PATH.match(rel_path):
         return "job.v1.json"
     if RESULT_PATH.match(rel_path):
