@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "valid"
+SCHEMAS = ROOT / "schemas"
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import validate_json  # noqa: E402
+
+MANIFEST_SHA = "ab" + "0" * 62
+SCHEMA_FIXTURES = {
+    "manifest_entry.v1.json": "manifest_entry.json",
+    "story.v1.json": "story.json",
+    "job.v1.json": "job.json",
+    "result.v1.json": "result.json",
+}
+
+
+def load_fixture(name: str) -> dict:
+    with open(FIXTURES / name, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@pytest.mark.parametrize("schema_filename", sorted(SCHEMA_FIXTURES))
+def test_schema_is_valid_json_schema(schema_filename: str):
+    with open(SCHEMAS / schema_filename, encoding="utf-8") as fh:
+        schema = json.load(fh)
+    Draft202012Validator.check_schema(schema)
+
+
+@pytest.mark.parametrize(
+    ("schema_filename", "fixture_name"), sorted(SCHEMA_FIXTURES.items())
+)
+def test_valid_fixtures_validate(schema_filename: str, fixture_name: str):
+    assert validate_json.validate_document(load_fixture(fixture_name), schema_filename) == []
+
+
+def test_classify_paths():
+    assert (
+        validate_json.classify(f"manifest/ab/{MANIFEST_SHA}.json")
+        == "manifest_entry.v1.json"
+    )
+    assert validate_json.classify("stories/2026-12-momo-ad/story.json") == "story.v1.json"
+    assert (
+        validate_json.classify("jobs/open/2026-12-26T0815_job_7f3a.json")
+        == "job.v1.json"
+    )
+    assert validate_json.classify("results/2026-12-26T0815_job_7f3a.json") == "result.v1.json"
+    assert validate_json.classify("stories/2026-12-momo-ad/sources.json") is None
+    assert validate_json.classify("jobs/unknown/x.json") is None
+    assert validate_json.classify(f"manifest/zz/{MANIFEST_SHA}.json") is None
+    assert validate_json.classify(f"manifest/ab/{MANIFEST_SHA[:-1]}.json") is None
+
+
+INVALID_CASES = [
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(state="hot")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(sha256="xyz")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.pop("sha256")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(remote="http://example.com/a")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(size=-1)),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d["media"].update(fps="24")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(added_at="yesterday")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d["rights"].update(ai_generated="no")),
+    ("manifest_entry.json", "manifest_entry.v1.json", lambda d: d.update(extra=1)),
+    ("story.json", "story.v1.json", lambda d: d.update(status="DRAFT")),
+    ("story.json", "story.v1.json", lambda d: d.update(status="KILLED")),
+    ("story.json", "story.v1.json", lambda d: d.update(status="KILLED", killed_reason="")),
+    ("story.json", "story.v1.json", lambda d: d.update(slug="Bad Slug")),
+    ("story.json", "story.v1.json", lambda d: d.update(platforms=["tiktok", "tiktok"])),
+    ("story.json", "story.v1.json", lambda d: d.update(priority=-1)),
+    ("story.json", "story.v1.json", lambda d: d.update(gates=[])),
+    ("job.json", "job.v1.json", lambda d: d.update(schema="job.v2")),
+    ("job.json", "job.v1.json", lambda d: d.update(type="script.unknown")),
+    ("job.json", "job.v1.json", lambda d: d.update(claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"})),
+    ("job.json", "job.v1.json", lambda d: d.update(status="claimed", claim=None)),
+    ("job.json", "job.v1.json", lambda d: d["inputs"][2].update(ref="sha256:abc")),
+    ("job.json", "job.v1.json", lambda d: d["inputs"][0].update(ref="/absolute.md")),
+    ("job.json", "job.v1.json", lambda d: d["constraints"].update(max_cost_npr=-5)),
+    ("job.json", "job.v1.json", lambda d: d["constraints"].update(unknown=True)),
+    ("job.json", "job.v1.json", lambda d: d.update(output_schema="")),
+    ("result.json", "result.v1.json", lambda d: d.update(schema="result.v2")),
+    ("result.json", "result.v1.json", lambda d: d.update(output="text")),
+    ("result.json", "result.v1.json", lambda d: d.update(cost={"npr": -1})),
+    ("result.json", "result.v1.json", lambda d: d["artifacts"][0].pop("ai_generated")),
+    ("result.json", "result.v1.json", lambda d: d.update(job_id="bad/id")),
+    ("result.json", "result.v1.json", lambda d: d.update(extra="nope")),
+]
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "schema_filename", "mutate"),
+    INVALID_CASES,
+    ids=[f"{i}-{c[0]}" for i, c in enumerate(INVALID_CASES)],
+)
+def test_invalid_documents_are_rejected(fixture_name, schema_filename, mutate):
+    data = copy.deepcopy(load_fixture(fixture_name))
+    mutate(data)
+    assert validate_json.validate_document(data, schema_filename) != []
+
+
+def test_killed_story_with_reason_is_valid():
+    data = load_fixture("story.json")
+    data.update(status="KILLED", killed_reason="Not newsworthy")
+    assert validate_json.validate_document(data, "story.v1.json") == []
+
+
+def test_claimed_job_with_claim_is_valid():
+    data = load_fixture("job.json")
+    data.update(
+        status="claimed",
+        claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"},
+    )
+    assert validate_json.validate_document(data, "job.v1.json") == []
+
+
+def write_valid_repo(repo: Path) -> None:
+    manifest = load_fixture("manifest_entry.json")
+    story = load_fixture("story.json")
+    job = load_fixture("job.json")
+    result = load_fixture("result.json")
+
+    targets = {
+        f"manifest/{manifest['sha256'][:2]}/{manifest['sha256']}.json": manifest,
+        f"stories/{story['slug']}/story.json": story,
+        f"jobs/open/{job['id']}.json": job,
+        f"results/{result['job_id']}.json": result,
+    }
+    for rel_path, payload in targets.items():
+        path = repo / rel_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_valid_repo_passes(tmp_path: Path):
+    write_valid_repo(tmp_path)
+    assert validate_json.validate_repo(tmp_path, SCHEMAS) == []
+
+
+def test_invalid_data_in_repo_fails(tmp_path: Path):
+    write_valid_repo(tmp_path)
+    story_path = tmp_path / "stories" / "2026-12-momo-ad" / "story.json"
+    story = json.loads(story_path.read_text(encoding="utf-8"))
+    story["status"] = "BOGUS"
+    story_path.write_text(json.dumps(story), encoding="utf-8")
+    errors = validate_json.validate_repo(tmp_path, SCHEMAS)
+    assert any("stories/2026-12-momo-ad/story.json" in e for e in errors)
+
+
+def test_unmapped_json_in_repo_fails(tmp_path: Path):
+    write_valid_repo(tmp_path)
+    (tmp_path / "stories" / "2026-12-momo-ad" / "sources.json").write_text("{}", encoding="utf-8")
+    errors = validate_json.validate_repo(tmp_path, SCHEMAS)
+    assert any("unmapped JSON file" in e for e in errors)
+
+
+def test_manifest_filename_must_match_sha(tmp_path: Path):
+    manifest = load_fixture("manifest_entry.json")
+    wrong_prefix = "cd" + "2" * 62
+    target = tmp_path / "manifest" / "cd" / f"{wrong_prefix}.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(manifest), encoding="utf-8")
+    errors = validate_json.validate_file(
+        target, f"manifest/cd/{wrong_prefix}.json", SCHEMAS
+    )
+    assert any("filename hash does not match sha256 field" in e for e in errors)
+
+
+def test_malformed_json_file_fails(tmp_path: Path):
+    target = tmp_path / "stories" / "bad" / "story.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("{not json", encoding="utf-8")
+    errors = validate_json.validate_file(target, "stories/bad/story.json", SCHEMAS)
+    assert any("invalid JSON" in e for e in errors)
+
+
+def test_schemas_and_fixtures_dirs_are_skipped(tmp_path: Path):
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "x.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "tests" / "fixtures").mkdir(parents=True)
+    (tmp_path / "tests" / "fixtures" / "x.json").write_text("{}", encoding="utf-8")
+    assert validate_json.validate_repo(tmp_path, SCHEMAS) == []

@@ -1,0 +1,25 @@
+{
+  "sha256": "ab00000000000000000000000000000000000000000000000000000000000000",
+  "path": "stories/2026-12-momo-ad/raw/real_01.mp4",
+  "size": 412000000,
+  "mime": "video/mp4",
+  "remote": "hf://nepatrix/nepatrix-media/blobs/sha256/ab/ab00000000000000000000000000000000000000000000000000000000000000",
+  "state": "warm",
+  "pinned": false,
+  "locked_by": null,
+  "media": {
+    "duration_s": 63.2,
+    "fps": "24/1",
+    "width": 1920,
+    "height": 1080,
+    "start_tc": "00:00:00:00"
+  },
+  "rights": {
+    "permission": "own",
+    "licence": null,
+    "ai_generated": false,
+    "source_url": null
+  },
+  "added_at": "2026-12-26T08:00:00Z",
+  "updated_at": "2026-12-26T08:00:00Z"
+}

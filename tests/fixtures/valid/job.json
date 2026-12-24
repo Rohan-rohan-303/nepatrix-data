@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-26T0815_script.draft_momo-ad_7f3a",
+  "schema": "job.v1",
+  "type": "script.draft",
+  "story": "stories/2026-12-momo-ad",
+  "inputs": [
+    {"kind": "text", "ref": "stories/2026-12-momo-ad/facts.md"},
+    {"kind": "text", "ref": "series/labs.json"},
+    {
+      "kind": "blob",
+      "ref": "sha256:ab00000000000000000000000000000000000000000000000000000000000000",
+      "path": "transcripts/owner_interview.json"
+    }
+  ],
+  "prompt": "prompts/script_draft_short.v2.md",
+  "params": {"platform": "tiktok", "language": "ne", "target_seconds": 45},
+  "output_schema": "schemas/script.v1.json",
+  "constraints": {"no_new_facts": true, "max_cost_npr": 0, "needs_gpu": false},
+  "created_at": "2026-12-26T08:15:00Z",
+  "status": "open",
+  "claim": null
+}

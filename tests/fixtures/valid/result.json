@@ -1,0 +1,17 @@
+{
+  "job_id": "2026-12-26T0815_script.draft_momo-ad_7f3a",
+  "schema": "result.v1",
+  "runner": "kaggle:nepatrix-runner-gpu",
+  "model": "free-frontier-chat:demo",
+  "produced_at": "2026-12-26T09:02:00Z",
+  "output": {"platform": "tiktok", "language": "ne", "beats": []},
+  "artifacts": [
+    {
+      "sha256": "cd11111111111111111111111111111111111111111111111111111111111111",
+      "path": "generated/momo_ad_frame_01.png",
+      "ai_generated": true
+    }
+  ],
+  "cost": {"npr": 0},
+  "notes": "Two claims in facts.md were ambiguous; flagged in output.uncertain[]"
+}

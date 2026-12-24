@@ -1,0 +1,16 @@
+{
+  "slug": "2026-12-momo-ad",
+  "title": "The 2026 Momo Ad",
+  "series": "labs",
+  "status": "RESEARCHING",
+  "priority": 1,
+  "platforms": ["youtube_long", "youtube_short", "tiktok", "fb_reel", "fb_post"],
+  "owner": "Rohan",
+  "gates": {
+    "facts_verified": false,
+    "script_approved": false,
+    "publish_review": false
+  },
+  "created_at": "2026-12-26T08:00:00Z",
+  "updated_at": "2026-12-26T08:00:00Z"
+}
