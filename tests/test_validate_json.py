@@ -126,6 +126,9 @@ INVALID_CASES = [
     ("result.json", "result.v1.json", lambda d: d["artifacts"][0].pop("ai_generated")),
     ("result.json", "result.v1.json", lambda d: d.update(job_id="bad/id")),
     ("result.json", "result.v1.json", lambda d: d.update(extra="nope")),
+    ("result.json", "result.v1.json", lambda d: d.update(review={"status": "pending", "reviewed_at": "2026-12-26T09:05:00Z"})),
+    ("result.json", "result.v1.json", lambda d: d.update(review={"status": "accepted"})),
+    ("result.json", "result.v1.json", lambda d: d.update(review={"status": "accepted", "reviewed_at": "2026-12-26T09:05:00Z", "extra": 1})),
 ]
 
 
@@ -153,6 +156,30 @@ def test_claimed_job_with_claim_is_valid():
         claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"},
     )
     assert validate_json.validate_document(data, "job.v1.json") == []
+
+
+def test_result_review_states_are_valid():
+    data = load_fixture("result.json")
+    data["review"] = {
+        "status": "rejected",
+        "reason": "Needs a stronger hook",
+        "reviewed_at": "2026-12-26T09:05:00Z",
+    }
+    assert validate_json.validate_document(data, "result.v1.json") == []
+
+    data["review"] = {
+        "status": "rejected:schema",
+        "errors": ["$: 'platform' is a required property"],
+        "reviewed_at": "2026-12-26T09:05:00Z",
+    }
+    assert validate_json.validate_document(data, "result.v1.json") == []
+
+    data["review"] = {
+        "status": "accepted",
+        "reviewed_at": "2026-12-26T09:05:00Z",
+        "accepted_path": "stories/2026-12-momo-ad/scripts/script.v2.json",
+    }
+    assert validate_json.validate_document(data, "result.v1.json") == []
 
 
 def write_valid_repo(repo: Path) -> None:
