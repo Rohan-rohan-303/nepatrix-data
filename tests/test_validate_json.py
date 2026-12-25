@@ -110,6 +110,8 @@ INVALID_CASES = [
     ("script.json", "script.v1.json", lambda d: d.update(based_on="")),
     ("script.json", "script.v1.json", lambda d: d["beats"][0].pop("text")),
     ("script.json", "script.v1.json", lambda d: d["beats"][0].update(extra="x")),
+    ("script.json", "script.v1.json", lambda d: d.update(uncertain=[""])),
+    ("script.json", "script.v1.json", lambda d: d.update(uncertain="maybe")),
     ("script.json", "script.v1.json", lambda d: d.update(extra="x")),
     ("job.json", "job.v1.json", lambda d: d.update(schema="job.v2")),
     ("job.json", "job.v1.json", lambda d: d.update(type="script.unknown")),
@@ -129,6 +131,9 @@ INVALID_CASES = [
     ("result.json", "result.v1.json", lambda d: d.update(review={"status": "pending", "reviewed_at": "2026-12-26T09:05:00Z"})),
     ("result.json", "result.v1.json", lambda d: d.update(review={"status": "accepted"})),
     ("result.json", "result.v1.json", lambda d: d.update(review={"status": "accepted", "reviewed_at": "2026-12-26T09:05:00Z", "extra": 1})),
+    ("result.json", "result.v1.json", lambda d: d.update(claims=[{"id": "c1", "text": "claim", "status": "pending"}])),
+    ("result.json", "result.v1.json", lambda d: d.update(claims=[{"id": "bad id", "text": "claim", "status": "unverified"}])),
+    ("result.json", "result.v1.json", lambda d: d.update(claims=[{"id": "c1", "text": "", "status": "unverified"}])),
 ]
 
 
@@ -156,6 +161,28 @@ def test_claimed_job_with_claim_is_valid():
         claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"},
     )
     assert validate_json.validate_document(data, "job.v1.json") == []
+
+
+def test_script_uncertain_and_result_claims_are_valid():
+    script = load_fixture("script.json")
+    script["uncertain"] = ["The exact opening year is unconfirmed."]
+    assert validate_json.validate_document(script, "script.v1.json") == []
+
+    result = load_fixture("result.json")
+    result["claims"] = [
+        {
+            "id": "claim_abc12345",
+            "text": "The shop opened in 2024.",
+            "status": "unverified",
+        },
+        {
+            "id": "claim_def67890",
+            "text": "It is in Kathmandu.",
+            "status": "verified",
+            "verified_at": "2026-12-26T10:00:00Z",
+        },
+    ]
+    assert validate_json.validate_document(result, "result.v1.json") == []
 
 
 def test_result_review_states_are_valid():
