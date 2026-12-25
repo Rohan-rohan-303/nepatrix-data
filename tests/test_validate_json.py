@@ -21,6 +21,7 @@ SCHEMA_FIXTURES = {
     "story.v1.json": "story.json",
     "sources.v1.json": "sources.json",
     "script.v1.json": "script.json",
+    "transcript.v1.json": "transcript.json",
     "job.v1.json": "job.json",
     "result.v1.json": "result.json",
 }
@@ -62,6 +63,14 @@ def test_classify_paths():
     assert (
         validate_json.classify("stories/2026-12-momo-ad/scripts/script.v12.json")
         == "script.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/transcript.v3.json")
+        == "transcript.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/transcript.v0.json")
+        is None
     )
     assert (
         validate_json.classify("jobs/open/2026-12-26T0815_job_7f3a.json")
@@ -113,6 +122,14 @@ INVALID_CASES = [
     ("script.json", "script.v1.json", lambda d: d.update(uncertain=[""])),
     ("script.json", "script.v1.json", lambda d: d.update(uncertain="maybe")),
     ("script.json", "script.v1.json", lambda d: d.update(extra="x")),
+    ("transcript.json", "transcript.v1.json", lambda d: d.pop("segments")),
+    ("transcript.json", "transcript.v1.json", lambda d: d.update(segments={})),
+    ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(start=-0.5)),
+    ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(text="")),
+    ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(id="bad id")),
+    ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(corrected="no")),
+    ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(extra="x")),
+    ("transcript.json", "transcript.v1.json", lambda d: d.update(extra="x")),
     ("job.json", "job.v1.json", lambda d: d.update(schema="job.v2")),
     ("job.json", "job.v1.json", lambda d: d.update(type="script.unknown")),
     ("job.json", "job.v1.json", lambda d: d.update(claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"})),

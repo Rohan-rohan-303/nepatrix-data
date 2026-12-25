@@ -1,0 +1,21 @@
+{
+  "language": "ne",
+  "segments": [
+    {
+      "id": "seg_001",
+      "start": 0.0,
+      "end": 2.5,
+      "text": "नमस्ते, आजको कथा ममो पसलको हो।",
+      "speaker": null,
+      "corrected": false
+    },
+    {
+      "id": "seg_002",
+      "start": 2.5,
+      "end": 5.25,
+      "text": "यो पसल सन् २०२४ मा खुलेको हो।",
+      "speaker": "owner",
+      "corrected": true
+    }
+  ]
+}
