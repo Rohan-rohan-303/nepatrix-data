@@ -22,6 +22,8 @@ SCHEMA_FIXTURES = {
     "sources.v1.json": "sources.json",
     "script.v1.json": "script.json",
     "transcript.v1.json": "transcript.json",
+    "shotlist.v1.json": "shotlist.json",
+    "edit_plan.v1.json": "edit_plan.json",
     "job.v1.json": "job.json",
     "result.v1.json": "result.json",
 }
@@ -71,6 +73,18 @@ def test_classify_paths():
     assert (
         validate_json.classify("stories/2026-12-momo-ad/transcript.v0.json")
         is None
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/shotlist.v2.json")
+        == "shotlist.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/assembly/edit_plan.v4.json")
+        == "edit_plan.v1.json"
+    )
+    assert (
+        validate_json.classify("stories/2026-12-momo-ad/plans/edit_plan.v1.json")
+        == "edit_plan.v1.json"
     )
     assert (
         validate_json.classify("jobs/open/2026-12-26T0815_job_7f3a.json")
@@ -130,6 +144,15 @@ INVALID_CASES = [
     ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(corrected="no")),
     ("transcript.json", "transcript.v1.json", lambda d: d["segments"][0].update(extra="x")),
     ("transcript.json", "transcript.v1.json", lambda d: d.update(extra="x")),
+    ("shotlist.json", "shotlist.v1.json", lambda d: d.pop("shots")),
+    ("shotlist.json", "shotlist.v1.json", lambda d: d["shots"][0].update(kind="unknown")),
+    ("shotlist.json", "shotlist.v1.json", lambda d: d["shots"][0].update(in_frame=-1)),
+    ("shotlist.json", "shotlist.v1.json", lambda d: d["shots"][0].update(extra="x")),
+    ("edit_plan.json", "edit_plan.v1.json", lambda d: d.update(out_exclusive=False)),
+    ("edit_plan.json", "edit_plan.v1.json", lambda d: d.update(fps=29)),
+    ("edit_plan.json", "edit_plan.v1.json", lambda d: d["clips"][0].update(status="unknown")),
+    ("edit_plan.json", "edit_plan.v1.json", lambda d: d["clips"][0].update(duration_frames=0)),
+    ("edit_plan.json", "edit_plan.v1.json", lambda d: d["clips"][0].update(extra="x")),
     ("job.json", "job.v1.json", lambda d: d.update(schema="job.v2")),
     ("job.json", "job.v1.json", lambda d: d.update(type="script.unknown")),
     ("job.json", "job.v1.json", lambda d: d.update(claim={"runner": "kaggle:gpu-1", "at": "2026-12-26T09:00:00Z"})),

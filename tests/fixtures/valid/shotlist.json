@@ -1,0 +1,28 @@
+{
+  "shots": [
+    {
+      "id": "sh1",
+      "beat_ref": "Hook",
+      "segment_id": "seg_001",
+      "description": "Street wide",
+      "kind": "own",
+      "asset": "broll/street.mp4",
+      "asset_ref": null,
+      "ai_label": null,
+      "in_frame": 10,
+      "out_frame": 100
+    },
+    {
+      "id": "sh2",
+      "beat_ref": "Close",
+      "segment_id": "seg_002",
+      "description": "Steaming momo",
+      "kind": "stock",
+      "asset": "broll/momo.mp4",
+      "asset_ref": null,
+      "ai_label": null,
+      "src_start": 0.0,
+      "src_end": 3.0
+    }
+  ]
+}

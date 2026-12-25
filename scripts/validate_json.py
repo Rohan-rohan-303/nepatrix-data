@@ -7,6 +7,9 @@ Path mapping:
   stories/<slug>/sources.json                -> schemas/sources.v1.json
   stories/<slug>/scripts/script.vN.json      -> schemas/script.v1.json
   stories/<slug>/transcript.vN.json          -> schemas/transcript.v1.json
+  stories/<slug>/shotlist.vN.json            -> schemas/shotlist.v1.json
+  stories/<slug>/assembly/edit_plan.vN.json  -> schemas/edit_plan.v1.json
+  stories/<slug>/plans/edit_plan.vN.json     -> schemas/edit_plan.v1.json
   jobs/{open,claimed,done,failed}/<id>.json  -> schemas/job.v1.json
   results/<job_id>.json                      -> schemas/result.v1.json
 
@@ -40,6 +43,12 @@ SCRIPT_PATH = re.compile(
 TRANSCRIPT_PATH = re.compile(
     r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/transcript\.v[1-9][0-9]*\.json$"
 )
+SHOTLIST_PATH = re.compile(
+    r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/shotlist\.v[1-9][0-9]*\.json$"
+)
+EDIT_PLAN_PATH = re.compile(
+    r"^stories/[A-Za-z0-9][A-Za-z0-9._-]*/(?:assembly|plans)/edit_plan\.v[1-9][0-9]*\.json$"
+)
 JOB_PATH = re.compile(r"^jobs/(?:open|claimed|done|failed)/[^/]+\.json$")
 RESULT_PATH = re.compile(r"^results/[^/]+\.json$")
 
@@ -58,6 +67,10 @@ def classify(rel_path: str) -> str | None:
         return "script.v1.json"
     if TRANSCRIPT_PATH.match(rel_path):
         return "transcript.v1.json"
+    if SHOTLIST_PATH.match(rel_path):
+        return "shotlist.v1.json"
+    if EDIT_PLAN_PATH.match(rel_path):
+        return "edit_plan.v1.json"
     if JOB_PATH.match(rel_path):
         return "job.v1.json"
     if RESULT_PATH.match(rel_path):
